@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drawing App</title>
+{% load static %}<link rel="stylesheet" href="{% static 'drawingapp/style.css' %}">
+</head><body><main class="container"><h1>JavaScript Drawing Application</h1>
+<div class="toolbar"><label>Shape <select id="shape"><option value="line">Line</option><option value="rectangle">Rectangle</option><option value="circle">Circle</option></select></label>
+<label>Color <input type="color" id="color" value="#2563eb"></label><label>Width <input type="number" id="width" min="1" max="30" value="3"></label>
+<button id="clear">Clear</button><button id="save">Save to Django</button></div>
+<canvas id="canvas" width="900" height="480"></canvas><p id="status"></p>
+<section><h2>Saved drawings</h2><ul>{% for drawing in drawings %}<li><button class="load" data-id="{{ drawing.id }}">Load</button> {{ drawing.title }} — {{ drawing.created_at|date:"d M Y, H:i" }}</li>{% empty %}<li>No saved drawings yet.</li>{% endfor %}</ul></section>
+</main><script>const SAVE_URL="{% url 'save' %}";const LOAD_BASE="/load/";const CSRF="{{ csrf_token }}";</script><script src="{% static 'drawingapp/app.js' %}"></script></body></html>

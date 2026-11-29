@@ -1,0 +1,12 @@
+const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d"),shape=document.getElementById("shape"),color=document.getElementById("color"),width=document.getElementById("width");
+let drawing=false,x0=0,y0=0,preview=null;const strokes=[];
+function pos(e){let r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+function paint(s){ctx.strokeStyle=s.color;ctx.lineWidth=s.width;ctx.lineCap="round";ctx.beginPath();if(s.shape==="line"){ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);ctx.stroke()}else if(s.shape==="rectangle"){ctx.strokeRect(s.x1,s.y1,s.x2-s.x1,s.y2-s.y1)}else{ctx.arc(s.x1,s.y1,Math.hypot(s.x2-s.x1,s.y2-s.y1),0,2*Math.PI);ctx.stroke()}}
+function render(){ctx.clearRect(0,0,canvas.width,canvas.height);strokes.forEach(paint);if(preview)paint(preview)}
+canvas.addEventListener("pointerdown",e=>{drawing=true;canvas.setPointerCapture(e.pointerId);let p=pos(e);x0=p.x;y0=p.y});
+canvas.addEventListener("pointermove",e=>{if(!drawing)return;let p=pos(e);preview={shape:shape.value,x1:x0,y1:y0,x2:p.x,y2:p.y,color:color.value,width:Number(width.value)||1};render()});
+canvas.addEventListener("pointerup",e=>{if(!drawing)return;drawing=false;let p=pos(e);strokes.push({shape:shape.value,x1:x0,y1:y0,x2:p.x,y2:p.y,color:color.value,width:Number(width.value)||1});preview=null;render()});
+canvas.addEventListener("pointercancel",()=>{drawing=false;preview=null;render()});
+document.getElementById("clear").onclick=()=>{strokes.length=0;preview=null;render();document.getElementById("status").textContent="Canvas cleared."};
+document.getElementById("save").onclick=async()=>{let status=document.getElementById("status");try{let response=await fetch(SAVE_URL,{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":CSRF},body:JSON.stringify({title:"Drawing "+new Date().toLocaleString(),data:strokes})});let result=await response.json();if(!response.ok)throw new Error(result.error||"Save failed");status.textContent="Drawing saved to Django database!";location.reload()}catch(err){status.textContent="Error saving: "+err.message}};
+document.querySelectorAll(".load").forEach(btn=>btn.onclick=async()=>{try{let r=await fetch(LOAD_BASE+btn.dataset.id+"/");let data=await r.json();if(!r.ok)throw new Error(data.error);strokes.length=0;data.data.forEach(s=>strokes.push(s));render();document.getElementById("status").textContent="Loaded drawing #"+data.id}catch(e){document.getElementById("status").textContent=e.message}});
